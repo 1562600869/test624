@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今天谁值日</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .today-duty {
+            text-align: center;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .today-duty h2 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .duty-person {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .duty-date {
+            font-size: 1rem;
+            opacity: 0.8;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: white;
+            color: #f5576c;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .btn-danger {
+            background: #ff4757;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ff3838;
+        }
+
+        .btn-success {
+            background: #2ed573;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #26af60;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.875rem;
+        }
+
+        .btn-secondary {
+            background: #747d8c;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #57606f;
+        }
+
+        .btn-disabled,
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .member-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            margin-bottom: 16px;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .add-member {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .add-member input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .add-member input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .member-list {
+            list-style: none;
+        }
+
+        .member-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: all 0.3s;
+        }
+
+        .member-item:hover {
+            background: #e9ecef;
+        }
+
+        .member-item.dragging {
+            opacity: 0.5;
+            background: #667eea;
+            color: white;
+        }
+
+        .drag-handle {
+            cursor: grab;
+            margin-right: 12px;
+            color: #adb5bd;
+            font-size: 1.2rem;
+        }
+
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+
+        .member-name {
+            flex: 1;
+            font-weight: 500;
+        }
+
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .history-date {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        .history-name {
+            font-weight: 500;
+        }
+
+        .skipped-badge {
+            background: #ffeaa7;
+            color: #d35400;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #adb5bd;
+            padding: 40px 20px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .modal h3 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 24px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌟 今天谁值日</h1>
+
+        <div class="card today-duty">
+            <h2>今日值日</h2>
+            <div class="duty-date" id="todayDate"></div>
+            <div class="duty-person" id="todayPerson">加载中...</div>
+            <button class="btn btn-primary" id="skipBtn" onclick="showSkipModal()">
+                👋 跳过（请假了）
+            </button>
+        </div>
+
+        <div class="card">
+            <div class="section-title">
+                <span>👥 成员管理</span>
+            </div>
+            <div class="add-member">
+                <input type="text" id="newMemberName" placeholder="输入成员姓名" onkeypress="handleKeyPress(event)">
+                <button class="btn btn-success" onclick="addMember()">添加</button>
+            </div>
+            <ul class="member-list" id="memberList"></ul>
+            <p class="empty-state hidden" id="emptyMembers">暂无成员，请先添加成员</p>
+        </div>
+
+        <div class="card">
+            <div class="section-title">
+                <span>📋 值日历史</span>
+            </div>
+            <div class="history-list" id="historyList"></div>
+            <p class="empty-state hidden" id="emptyHistory">暂无值日记录</p>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="skipModal">
+        <div class="modal">
+            <h3>确认跳过？</h3>
+            <p>确定 <span id="skipPersonName" style="font-weight: bold; color: #f5576c;"></span> 今天请假了吗？</p>
+            <p>跳过后将自动轮到下一位成员</p>
+            <div class="modal-actions">
+                <button class="btn" style="background: #e0e0e0;" onclick="hideSkipModal()">取消</button>
+                <button class="btn btn-danger" onclick="confirmSkip()">确认跳过</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let members = [];
+        let todayDuty = null;
+        let draggedItem = null;
+
+        function formatDate(date) {
+            const d = new Date(date);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateDisplay(dateStr) {
+            const d = new Date(dateStr);
+            const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+            return `${dateStr} ${weekdays[d.getDay()]}`;
+        }
+
+        async function fetchTodayDuty() {
+            try {
+                const res = await fetch('/api/today');
+                todayDuty = await res.json();
+                document.getElementById('todayDate').textContent = formatDateDisplay(todayDuty.duty_date);
+                document.getElementById('todayPerson').textContent = todayDuty.member_name || '暂无成员';
+                document.getElementById('skipPersonName').textContent = todayDuty.member_name;
+            } catch (err) {
+                console.error('获取今日值日失败:', err);
+                document.getElementById('todayPerson').textContent = '加载失败';
+            }
+        }
+
+        async function fetchMembers() {
+            try {
+                const res = await fetch('/api/members');
+                members = await res.json();
+                renderMembers();
+            } catch (err) {
+                console.error('获取成员列表失败:', err);
+            }
+        }
+
+        function renderMembers() {
+            const list = document.getElementById('memberList');
+            const empty = document.getElementById('emptyMembers');
+
+            if (members.length === 0) {
+                list.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            list.innerHTML = members.map((m, index) => `
+                <li class="member-item" draggable="true" 
+                    data-id="${m.id}" 
+                    ondragstart="handleDragStart(event)" 
+                    ondragend="handleDragEnd(event)"
+                    ondragover="handleDragOver(event)"
+                    ondrop="handleDrop(event)">
+                    <span class="drag-handle" title="拖拽排序">⋮⋮</span>
+                    <span class="member-name">${index + 1}. ${m.name}</span>
+                    <div class="member-actions">
+                        <button class="btn btn-secondary btn-sm ${index === 0 ? 'btn-disabled' : ''}" 
+                                onclick="moveMember(${index}, -1)" 
+                                ${index === 0 ? 'disabled' : ''} title="上移">↑</button>
+                        <button class="btn btn-secondary btn-sm ${index === members.length - 1 ? 'btn-disabled' : ''}" 
+                                onclick="moveMember(${index}, 1)" 
+                                ${index === members.length - 1 ? 'disabled' : ''} title="下移">↓</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteMember(${m.id})">删除</button>
+                    </div>
+                </li>
+            `).join('');
+        }
+
+        async function moveMember(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= members.length) return;
+
+            const newMembers = [...members];
+            [newMembers[index], newMembers[newIndex]] = [newMembers[newIndex], newMembers[index]];
+
+            const newOrder = newMembers.map(m => m.id);
+            
+            try {
+                await fetch('/api/members/reorder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ member_ids: newOrder })
+                });
+                await fetchMembers();
+            } catch (err) {
+                console.error('排序失败:', err);
+                await fetchMembers();
+            }
+        }
+
+        async function addMember() {
+            const input = document.getElementById('newMemberName');
+            const name = input.value.trim();
+
+            if (!name) return;
+
+            try {
+                const res = await fetch('/api/members', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name })
+                });
+
+                if (res.ok) {
+                    input.value = '';
+                    await fetchMembers();
+                    await fetchTodayDuty();
+                }
+            } catch (err) {
+                console.error('添加成员失败:', err);
+            }
+        }
+
+        async function deleteMember(id) {
+            if (!confirm('确定删除该成员吗？')) return;
+
+            try {
+                const res = await fetch('/api/members/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+
+                if (res.ok) {
+                    await fetchMembers();
+                    await fetchTodayDuty();
+                    await fetchHistory();
+                }
+            } catch (err) {
+                console.error('删除成员失败:', err);
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                addMember();
+            }
+        }
+
+        function handleDragStart(e) {
+            draggedItem = e.target;
+            e.target.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            draggedItem = null;
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        async function handleDrop(e) {
+            e.preventDefault();
+            const target = e.target.closest('.member-item');
+            if (!target || target === draggedItem) return;
+
+            const list = document.getElementById('memberList');
+            const items = Array.from(list.children);
+            const draggedIndex = items.indexOf(draggedItem);
+            const targetIndex = items.indexOf(target);
+
+            if (draggedIndex < targetIndex) {
+                target.parentNode.insertBefore(draggedItem, target.nextSibling);
+            } else {
+                target.parentNode.insertBefore(draggedItem, target);
+            }
+
+            const newOrder = Array.from(list.children).map(item => parseInt(item.dataset.id));
+            
+            try {
+                await fetch('/api/members/reorder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ member_ids: newOrder })
+                });
+                await fetchMembers();
+            } catch (err) {
+                console.error('排序失败:', err);
+                await fetchMembers();
+            }
+        }
+
+        function showSkipModal() {
+            if (!todayDuty || !todayDuty.member_id) {
+                alert('请先添加成员');
+                return;
+            }
+            document.getElementById('skipModal').classList.remove('hidden');
+        }
+
+        function hideSkipModal() {
+            document.getElementById('skipModal').classList.add('hidden');
+        }
+
+        async function confirmSkip() {
+            if (!todayDuty || !todayDuty.member_id) return;
+
+            try {
+                const res = await fetch('/api/skip', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ member_id: todayDuty.member_id })
+                });
+
+                if (res.ok) {
+                    hideSkipModal();
+                    await fetchTodayDuty();
+                    await fetchHistory();
+                }
+            } catch (err) {
+                console.error('跳过失败:', err);
+            }
+        }
+
+        async function fetchHistory() {
+            try {
+                const res = await fetch('/api/history?limit=50');
+                const history = await res.json();
+                renderHistory(history);
+            } catch (err) {
+                console.error('获取历史记录失败:', err);
+            }
+        }
+
+        function renderHistory(history) {
+            const list = document.getElementById('historyList');
+            const empty = document.getElementById('emptyHistory');
+
+            if (history.length === 0) {
+                list.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            list.innerHTML = history.map(h => `
+                <div class="history-item">
+                    <div class="history-info">
+                        <span class="history-date">${h.duty_date}</span>
+                        <span class="history-name">${h.member_name}</span>
+                    </div>
+                    ${h.is_skipped ? '<span class="skipped-badge">跳过</span>' : ''}
+                </div>
+            `).join('');
+        }
+
+        async function init() {
+            await Promise.all([
+                fetchTodayDuty(),
+                fetchMembers(),
+                fetchHistory()
+            ]);
+        }
+
+        init();
+    </script>
+</body>
+</html>
